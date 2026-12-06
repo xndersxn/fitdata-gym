@@ -1,0 +1,16 @@
+FITDATA GYM v3 - 6 modelos + error de entrenamiento/test + chatbot LangChain
+===========================================================================
+
+PASOS (en PowerShell, con tu entorno (venv) activado)
+1) Entra a la carpeta backend de ESTE proyecto:   cd ruta\gimnasio\backend
+2) Instala:                                       pip install -r requirements.txt
+   (si falla por versiones:  pip install fastapi uvicorn pandas numpy scikit-learn joblib pydantic langchain-core langchain-openai python-dotenv)
+3) Entrena (genera los 6 modelos):                python train.py
+4) Enciende:                                      uvicorn app.main:app --reload --port 8000
+5) Abre:                                          http://localhost:8000
+
+CHATBOT CON LANGCHAIN (opcional, necesita clave de OpenAI)
+- Crea el archivo backend\.env con una sola linea:   OPENAI_API_KEY=sk-tu-clave
+- Reinicia el servidor. El chat mostrara "· LangChain".
+- Sin clave funciona igual en "modo basico" (respuestas por palabras clave).
+- NUNCA subas el archivo .env a GitHub ni lo compartas.

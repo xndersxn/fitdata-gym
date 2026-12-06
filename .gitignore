@@ -1,0 +1,7 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+backend/models/*.joblib
+backend/models/metadata.json

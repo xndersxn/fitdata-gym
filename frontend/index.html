@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FitData Gym · Plataforma Predictiva Multi-Modelo</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --border: #e2e8f0;
+      --accent: #0ea5e9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      color: var(--text);
+      margin: 0;
+      padding: 0 0 80px 0;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 28px 24px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.15);
+    }
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    header h1 { margin: 0; font-size: 26px; letter-spacing: -0.5px; }
+    header p { margin: 6px 0 0 0; color: #cbd5e1; font-size: 14px; }
+    .badges-header { display: flex; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .container {
+      max-width: 1240px;
+      margin: 24px auto;
+      padding: 0 20px;
+    }
+    .grid-modelos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+      gap: 24px;
+    }
+    @media (max-width: 600px) {
+      .grid-modelos { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .tag-tipo {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #dbeafe;
+      color: #1e40af;
+      margin-bottom: 6px;
+    }
+    .card-header h2 { margin: 0; font-size: 18px; color: #0f172a; }
+    .card-header p { margin: 6px 0 0 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+    
+    /* Bloque de Metricas del Modelo (extraidas de metadata.json) */
+    .metrics-box {
+      background: #f1f5f9;
+      padding: 12px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .metrics-list { display: flex; gap: 10px; flex-wrap: wrap; }
+    .metric-chip {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    .metric-chip span { color: var(--muted); font-weight: 600; margin-right: 4px; }
+    .metric-chip strong { color: #0f172a; font-size: 13px; }
+    .tv-table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 12px; }
+    .tv-table th, .tv-table td { padding: 3px 8px; border-bottom: 1px solid #fed7aa; text-align: right; }
+    .tv-table th:first-child, .tv-table td:first-child { text-align: left; }
+    .diag-ok { color: #166534; font-weight: 600; margin-top: 6px; }
+    .diag-alerta { color: #b91c1c; font-weight: 600; margin-top: 6px; }
+    .hp-chip { display: inline-block; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 999px; padding: 1px 8px; margin: 2px 3px 0 0; font-size: 11px; }
+    .por-que { margin-top: 6px; font-style: italic; color: #475569; }
+    .errores-info { font-size: 12px; color: #334155; width: 100%; margin-top: 6px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 6px 10px; }
+    .errores-info b { color: #9a3412; }
+    .msg-bot, .msg-user { white-space: pre-wrap; }
+    #chat-motor { font-size: 11px; opacity: .8; margin-left: 6px; }
+    .vars-info { font-size: 11px; color: var(--muted); width: 100%; margin-top: 2px; }
+
+    .card-body { padding: 20px 22px; flex: 1; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 520px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    button.btn-predict {
+      width: 100%;
+      margin-top: 16px;
+      padding: 11px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button.btn-predict:hover { background: var(--primary-hover); }
+
+    .resultado {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 10px;
+      display: none;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .res-riesgo { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .res-fiel { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .res-info { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+    .res-error { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+
+    /* Chatbot flotante inferior derecho */
+    .chat-toggle {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #1e3a8a;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 13px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+      z-index: 1000;
+    }
+    .chat-box {
+      position: fixed;
+      bottom: 76px;
+      right: 22px;
+      width: 340px;
+      max-width: calc(100vw - 44px);
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 1000;
+    }
+    .chat-header {
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chat-messages {
+      height: 240px;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #f8fafc;
+      font-size: 13px;
+    }
+    .msg-bot, .msg-user {
+      padding: 8px 12px;
+      border-radius: 10px;
+      max-width: 85%;
+      white-space: pre-line;
+      line-height: 1.4;
+    }
+    .msg-bot { background: #e2e8f0; color: #0f172a; align-self: flex-start; }
+    .msg-user { background: #2563eb; color: #fff; align-self: flex-end; }
+    .chat-input-row {
+      display: flex;
+      border-top: 1px solid var(--border);
+      padding: 8px;
+      gap: 6px;
+      background: #fff;
+    }
+    .chat-input-row input {
+      flex: 1;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 13px;
+    }
+    .chat-input-row button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>FitData Gym · Plataforma de Inteligencia Predictiva</h1>
+        <p>Sistema integral de analítica de socios: retención, tarifas y perfil nutricional en tiempo real</p>
+      </div>
+      <div class="badges-header" id="header-badges">
+        <span class="pill">6 Modelos Activos</span>
+        <span class="pill" id="badge-socios">Cargando dataset...</span>
+        <span class="pill">FastAPI + Scikit-Learn + LangChain</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid-modelos">
+
+      <!-- TARJETA MODELO 1 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="tag-tipo" id="m1-tipo">Clasificación Binaria</span>
+          <h2 id="m1-nombre">Modelo 1 · Riesgo de Abandono (Regresión Logística)</h2>
+          <p id="m1-desc">Estima la probabilidad base de deserción de un socio según su asistencia, quejas y modalidad de pago.</p>
+        </div>
+        <div class="metrics-box">
+          <div class="metrics-list" id="m1-metrics"></div>
+          <div class="vars-info" id="m1-vars"></div>
+          <div class="errores-info" id="m1-err"></div>
+        </div>
+        <div class="card-body">
+          <form id="form-m1">
+            <div class="form-grid">
+              <div class="field"><label>Visitas al mes (0-31)</label><input type="number" name="visitas_mes" value="2" min="0" max="31" step="any" required></div>
+              <div class="field"><label>Clases grupales / mes</label><input type="number" name="clases_grupales_mes" value="0" min="0" max="30" required></div>
+              <div class="field"><label>Quejas (últimos 6m)</label><input type="number" name="quejas_6m" value="3" min="0" max="20" required></div>
+              <div class="field"><label>Cuota mensual (S/)</label><input type="number" name="cuota_mensual" value="79" min="30" max="400" step="any" required></div>
+              <div class="field"><label>Antigüedad (meses)</label><input type="number" name="meses_antiguedad" value="3" min="0" max="120" step="any" required></div>
+              <div class="field"><label>Edad (años)</label><input type="number" name="edad" value="28" min="14" max="90" required></div>
+              <div class="field"><label>Plan</label>
+                <select name="plan"><option value="Basico">Básico</option><option value="Estandar">Estándar</option><option value="Premium">Premium</option></select>
+              </div>
+              <div class="field"><label>Débito automático</label>
+                <select name="pago_automatico"><option value="No">No</option><option value="Si">Sí</option></select>
+              </div>
+              <div class="field" style="grid-column: span 2;"><label>Sede</label>
+                <select name="sede">
+                  <option value="Miraflores">Miraflores</option><option value="Lima Centro">Lima Centro</option>
+                  <option value="Surco">Surco</option><option value="San Borja">San Borja</option>
+                  <option value="Los Olivos">Los Olivos</option><option value="Callao">Callao</option><option value="Otra">Otra</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn-predict">Predecir Abandono (LogReg)</button>
+          </form>
+          <div id="res-m1" class="resultado"></div>
+        </div>
+      </section>
+
+      <!-- TARJETA MODELO 2 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="tag-tipo" id="m2-tipo">Clasificación por Árboles</span>
+          <h2 id="m2-nombre">Modelo 2 · Auditoría de Retención (Random Forest)</h2>
+          <p id="m2-desc">Captura interacciones no lineales entre sede, plan y hábitos de uso para validar alertas de fuga.</p>
+        </div>
+        <div class="metrics-box">
+          <div class="metrics-list" id="m2-metrics"></div>
+          <div class="vars-info" id="m2-vars"></div>
+          <div class="errores-info" id="m2-err"></div>
+        </div>
+        <div class="card-body">
+          <form id="form-m2">
+            <div class="form-grid">
+              <div class="field"><label>Visitas al mes (0-31)</label><input type="number" name="visitas_mes" value="16" min="0" max="31" step="any" required></div>
+              <div class="field"><label>Clases grupales / mes</label><input type="number" name="clases_grupales_mes" value="4" min="0" max="30" required></div>
+              <div class="field"><label>Quejas (últimos 6m)</label><input type="number" name="quejas_6m" value="0" min="0" max="20" required></div>
+              <div class="field"><label>Cuota mensual (S/)</label><input type="number" name="cuota_mensual" value="119" min="30" max="400" step="any" required></div>
+              <div class="field"><label>Antigüedad (meses)</label><input type="number" name="meses_antiguedad" value="18" min="0" max="120" step="any" required></div>
+              <div class="field"><label>Edad (años)</label><input type="number" name="edad" value="34" min="14" max="90" required></div>
+              <div class="field"><label>Plan</label>
+                <select name="plan"><option value="Premium">Premium</option><option value="Estandar">Estándar</option><option value="Basico">Básico</option></select>
+              </div>
+              <div class="field"><label>Débito automático</label>
+                <select name="pago_automatico"><option value="Si">Sí</option><option value="No">No</option></select>
+              </div>
+              <div class="field" style="grid-column: span 2;"><label>Sede</label>
+                <select name="sede">
+                  <option value="Surco">Surco</option><option value="Miraflores">Miraflores</option>
+                  <option value="Lima Centro">Lima Centro</option><option value="San Borja">San Borja</option>
+                  <option value="Los Olivos">Los Olivos</option><option value="Callao">Callao</option><option value="Otra">Otra</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn-predict">Auditar Retención (Random Forest)</button>
+          </form>
+          <div id="res-m2" class="resultado"></div>
+        </div>
+      </section>
+
+      <!-- TARJETA MODELO 3 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="tag-tipo" id="m3-tipo">Regresión (Gradient Boosting)</span>
+          <h2 id="m3-nombre">Modelo 3 · Estimación de Cuota Mensual (Boosting)</h2>
+          <p id="m3-desc">Calcula la tarifa mensual óptima (en S/) según el perfil de consumo, plan contratado y sede.</p>
+        </div>
+        <div class="metrics-box">
+          <div class="metrics-list" id="m3-metrics"></div>
+          <div class="vars-info" id="m3-vars"></div>
+          <div class="errores-info" id="m3-err"></div>
+        </div>
+        <div class="card-body">
+          <form id="form-m3">
+            <div class="form-grid">
+              <div class="field"><label>Visitas al mes (0-31)</label><input type="number" name="visitas_mes" value="12" min="0" max="31" step="any" required></div>
+              <div class="field"><label>Clases grupales / mes</label><input type="number" name="clases_grupales_mes" value="4" min="0" max="30" required></div>
+              <div class="field"><label>Quejas (últimos 6m)</label><input type="number" name="quejas_6m" value="0" min="0" max="20" required></div>
+              <div class="field"><label>Antigüedad (meses)</label><input type="number" name="meses_antiguedad" value="10" min="0" max="120" step="any" required></div>
+              <div class="field"><label>Edad (años)</label><input type="number" name="edad" value="30" min="14" max="90" required></div>
+              <div class="field"><label>Plan</label>
+                <select name="plan"><option value="Premium">Premium</option><option value="Estandar">Estándar</option><option value="Basico">Básico</option></select>
+              </div>
+              <div class="field"><label>Débito automático</label>
+                <select name="pago_automatico"><option value="Si">Sí</option><option value="No">No</option></select>
+              </div>
+              <div class="field"><label>Sede</label>
+                <select name="sede">
+                  <option value="Miraflores">Miraflores</option><option value="Surco">Surco</option>
+                  <option value="Lima Centro">Lima Centro</option><option value="San Borja">San Borja</option>
+                  <option value="Los Olivos">Los Olivos</option><option value="Callao">Callao</option><option value="Otra">Otra</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn-predict">Estimar Tarifa Mensual (S/)</button>
+          </form>
+          <div id="res-m3" class="resultado"></div>
+        </div>
+      </section>
+
+      <!-- TARJETA MODELO 4 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="tag-tipo" id="m4-tipo">Regresión (Árbol de Decisión)</span>
+          <h2 id="m4-nombre">Modelo 4 · Evaluación de IMC y Perfil Físico (Decision Tree)</h2>
+          <p id="m4-desc">Predice el Índice de Masa Corporal (IMC) y clasifica el estado nutricional para orientar rutinas.</p>
+        </div>
+        <div class="metrics-box">
+          <div class="metrics-list" id="m4-metrics"></div>
+          <div class="vars-info" id="m4-vars"></div>
+          <div class="errores-info" id="m4-err"></div>
+        </div>
+        <div class="card-body">
+          <form id="form-m4">
+            <div class="form-grid">
+              <div class="field"><label>Peso corporal (kg)</label><input type="number" name="peso_kg" value="78.5" min="35" max="200" step="any" required></div>
+              <div class="field"><label>Estatura / Talla (m)</label><input type="number" name="talla_m" value="1.72" min="1.35" max="2.15" step="0.01" required></div>
+              <div class="field"><label>Edad (años)</label><input type="number" name="edad" value="29" min="14" max="90" required></div>
+              <div class="field"><label>Visitas al mes (0-31)</label><input type="number" name="visitas_mes" value="8" min="0" max="31" step="any" required></div>
+              <div class="field"><label>Clases grupales / mes</label><input type="number" name="clases_grupales_mes" value="2" min="0" max="30" required></div>
+              <div class="field"><label>Objetivo principal</label>
+                <select name="objetivo">
+                  <option value="Bajar de peso">Bajar de peso</option>
+                  <option value="Ganar musculo">Ganar músculo</option>
+                  <option value="Salud general">Salud general</option>
+                  <option value="Competencia">Competencia</option>
+                </select>
+              </div>
+              <div class="field" style="grid-column: span 2;"><label>Plan contratado</label>
+                <select name="plan"><option value="Estandar">Estándar</option><option value="Basico">Básico</option><option value="Premium">Premium</option></select>
+              </div>
+            </div>
+            <button type="submit" class="btn-predict">Evaluar Perfil Físico (IMC)</button>
+          </form>
+          <div id="res-m4" class="resultado"></div>
+        </div>
+      </section>
+
+      <!-- TARJETA MODELO 5 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="tag-tipo" id="m5-tipo">Clustering · KMeans</span>
+          <h2 id="m5-nombre">Modelo 5 · Segmentación de Socios (K-Means)</h2>
+          <p id="m5-desc">Agrupa a los socios según su asistencia, antigüedad, edad y cuota.</p>
+        </div>
+        <div class="metrics-box">
+          <div class="metrics-list" id="m5-metrics"></div>
+          <div class="vars-info" id="m5-vars"></div>
+          <div class="errores-info" id="m5-err"></div>
+        </div>
+        <div class="card-body">
+          <form id="form-m5">
+            <div class="form-grid">
+              <div class="field"><label>Visitas al mes (0-31)</label><input type="number" name="visitas_mes" value="10" min="0" max="31" step="any" required></div>
+              <div class="field"><label>Clases grupales / mes</label><input type="number" name="clases_grupales_mes" value="3" min="0" max="30" required></div>
+              <div class="field"><label>Antigüedad (meses)</label><input type="number" name="meses_antiguedad" value="12" min="0" max="120" step="any" required></div>
+              <div class="field"><label>Cuota mensual (S/)</label><input type="number" name="cuota_mensual" value="119" min="30" max="400" step="any" required></div>
+              <div class="field" style="grid-column: span 2;"><label>Edad (años)</label><input type="number" name="edad" value="30" min="14" max="90" required></div>
+            </div>
+            <button type="submit" class="btn-predict">Ubicar Socio en su Segmento</button>
+          </form>
+          <div id="res-m5" class="resultado"></div>
+        </div>
+      </section>
+
+      <!-- TARJETA MODELO 6 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="tag-tipo" id="m6-tipo">Clasificación Multiclase · SVM</span>
+          <h2 id="m6-nombre">Modelo 6 · Clasificación del Estado Nutricional (SVM)</h2>
+          <p id="m6-desc">Clasifica al socio con una frontera curva (kernel RBF).</p>
+        </div>
+        <div class="metrics-box">
+          <div class="metrics-list" id="m6-metrics"></div>
+          <div class="vars-info" id="m6-vars"></div>
+          <div class="errores-info" id="m6-err"></div>
+        </div>
+        <div class="card-body">
+          <form id="form-m6">
+            <div class="form-grid">
+              <div class="field"><label>Peso corporal (kg)</label><input type="number" name="peso_kg" value="78.5" min="35" max="200" step="any" required></div>
+              <div class="field"><label>Estatura / Talla (m)</label><input type="number" name="talla_m" value="1.72" min="1.35" max="2.15" step="0.01" required></div>
+              <div class="field"><label>Edad (años)</label><input type="number" name="edad" value="29" min="14" max="90" required></div>
+              <div class="field"><label>Objetivo principal</label>
+                <select name="objetivo">
+                  <option value="Bajar de peso">Bajar de peso</option>
+                  <option value="Ganar musculo">Ganar músculo</option>
+                  <option value="Salud general">Salud general</option>
+                  <option value="Competencia">Competencia</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn-predict">Clasificar Estado Nutricional</button>
+          </form>
+          <div id="res-m6" class="resultado"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Chatbot Flotante -->
+  <button class="chat-toggle" id="chat-toggle">💬 Asistente FitData</button>
+  <div class="chat-box" id="chat-box">
+    <div class="chat-header">
+      <span>Asistente Analítico · FitData Gym<span id="chat-motor"></span></span>
+      <span style="cursor:pointer;" id="chat-close">✕</span>
+    </div>
+    <div class="chat-messages" id="chat-messages">
+      <div class="msg-bot">Hola 👋 Soy el asistente de FitData Gym. Pregúntame sobre las métricas de los 6 modelos, abandono de socios, tarifas o IMC.</div>
+    </div>
+    <div class="chat-input-row">
+      <input type="text" id="chat-input" placeholder="Escribe tu consulta...">
+      <button id="chat-send">Enviar</button>
+    </div>
+  </div>
+
+  <script>
+    const NUMERIC_FIELDS = new Set([
+      "visitas_mes", "clases_grupales_mes", "quejas_6m", "cuota_mensual",
+      "meses_antiguedad", "edad", "peso_kg", "talla_m"
+    ]);
+
+    function renderMetrics(prefix, info) {
+      document.getElementById(`${prefix}-tipo`).textContent = `${info.tipo} · ${info.algoritmo}`;
+      document.getElementById(`${prefix}-nombre`).textContent = info.nombre;
+      document.getElementById(`${prefix}-desc`).textContent = info.descripcion;
+
+      const list = document.getElementById(`${prefix}-metrics`);
+      list.innerHTML = Object.entries(info.metricas)
+        .map(([k, v]) => `<div class="metric-chip"><span>${k}:</span><strong>${v}</strong></div>`)
+        .join("");
+
+      const tr = info.metricas_train, te = info.metricas_test;
+      const filas = Object.keys(te).map(k => `<tr><td>${k}</td><td>${tr[k]}</td><td>${te[k]}</td></tr>`).join("");
+      const hp = Object.entries(info.hiperparametros)
+        .map(([k, v]) => `<span class="hp-chip">${k} = ${v}</span>`).join("");
+      document.getElementById(`${prefix}-err`).innerHTML =
+        `<b>Entrenamiento (Train) vs Prueba (Test)</b>` +
+        `<table class="tv-table"><tr><th>Métrica</th><th>Train</th><th>Test</th></tr>${filas}</table>` +
+        `<div class="diag-${info.diagnostico.estado}">${info.diagnostico.texto}</div>` +
+        `<div style="margin-top:6px"><b>Hiperparámetros:</b> ${hp}</div>` +
+        `<div class="por-que">${info.por_que_este_algoritmo}</div>`;
+
+      document.getElementById(`${prefix}-vars`).textContent =
+        `Variables (${info.variables.length}): ${info.variables.join(", ")} · Eval: ${info.registros_prueba} socios`;
+    }
+
+    async function cargarMetadatos() {
+      try {
+        const res = await fetch("/model-info");
+        const data = await res.json();
+        document.getElementById("badge-socios").textContent = `Dataset: ${data.total_socios_limpios} socios`;
+        renderMetrics("m1", data.modelos.abandono_logreg);
+        renderMetrics("m2", data.modelos.abandono_rf);
+        renderMetrics("m3", data.modelos.cuota_gbr);
+        renderMetrics("m4", data.modelos.imc_dt);
+        renderMetrics("m5", data.modelos.segmentos_kmeans);
+        renderMetrics("m6", data.modelos.nutricion_svm);
+      } catch (e) {
+        document.getElementById("badge-socios").textContent = "API desconectada";
+      }
+    }
+
+    function showResult(elId, cls, html) {
+      const box = document.getElementById(elId);
+      box.className = `resultado ${cls}`;
+      box.innerHTML = html;
+      box.style.display = "block";
+    }
+
+    function bindForm(formId, endpoint, resId, formatter) {
+      const form = document.getElementById(formId);
+      form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const raw = Object.fromEntries(new FormData(form));
+        for (const k of Object.keys(raw)) {
+          if (NUMERIC_FIELDS.has(k)) raw[k] = Number(raw[k]);
+        }
+        try {
+          const resp = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(raw),
+          });
+          const json = await resp.json();
+          if (!resp.ok) {
+            const msg = Array.isArray(json.detail)
+              ? json.detail.map(d => `${d.loc.join(".")}: ${d.msg}`).join("<br>")
+              : json.detail;
+            showResult(resId, "res-error", `<strong>Revisa los datos:</strong><br>${msg}`);
+            return;
+          }
+          formatter(json, resId);
+        } catch (err) {
+          showResult(resId, "res-error", "No se pudo conectar con el servidor FastAPI.");
+        }
+      });
+    }
+
+    bindForm("form-m1", "/predict/abandono-logreg", "res-m1", (j, id) => {
+      const pct = (j.probabilidad * 100).toFixed(1);
+      const cls = j.abandona ? "res-riesgo" : "res-fiel";
+      const titulo = j.abandona ? `⚠️ Riesgo ${j.nivel_riesgo} de Abandono` : `✅ Socio Fidelizado (Riesgo ${j.nivel_riesgo})`;
+      showResult(id, cls, `<strong>${titulo}</strong><br>Probabilidad de deserción: <b>${pct} %</b>`);
+    });
+
+    bindForm("form-m2", "/predict/abandono-rf", "res-m2", (j, id) => {
+      const pct = (j.probabilidad * 100).toFixed(1);
+      const cls = j.abandona ? "res-riesgo" : "res-fiel";
+      const titulo = j.abandona ? `⚠️ Alerta de Fuga (Riesgo ${j.nivel_riesgo})` : `✅ Retención Estable (Riesgo ${j.nivel_riesgo})`;
+      showResult(id, cls, `<strong>${titulo}</strong><br>Probabilidad estimada (Random Forest): <b>${pct} %</b>`);
+    });
+
+    bindForm("form-m3", "/predict/cuota-gbr", "res-m3", (j, id) => {
+      showResult(id, "res-info",
+        `<strong>💰 Cuota Mensual Estimada: ${j.moneda} ${j.cuota_estimada.toFixed(2)}</strong><br>Segmento comercial: <b>${j.segmento}</b>`
+      );
+    });
+
+    bindForm("form-m4", "/predict/imc-dt", "res-m4", (j, id) => {
+      const cls = j.categoria_oms === "Peso saludable" ? "res-fiel" : "res-info";
+      showResult(id, cls,
+        `<strong>🏃 IMC Estimado: ${j.imc_estimado} kg/m²</strong><br>Clasificación OMS: <b>${j.categoria_oms}</b>`
+      );
+    });
+
+    bindForm("form-m5", "/predict/segmentos-kmeans", "res-m5", (j, id) => {
+      const p = j.perfil_promedio;
+      showResult(id, "res-info",
+        `<strong>🧩 ${j.segmento}</strong><br>Socios en este segmento: <b>${j.socios_en_segmento}</b><br>` +
+        `Perfil promedio: ${p.visitas_mes} visitas/mes · S/ ${p.cuota_mensual} · ${p.meses_antiguedad} meses · ${p.edad} años`
+      );
+    });
+
+    bindForm("form-m6", "/predict/nutricion-svm", "res-m6", (j, id) => {
+      const cls = j.estado_nutricional === "Peso saludable" ? "res-fiel" : "res-info";
+      const probs = Object.entries(j.probabilidades)
+        .map(([k, v]) => `${k}: ${(v * 100).toFixed(0)}%`).join(" · ");
+      showResult(id, cls, `<strong>🥗 Estado nutricional: ${j.estado_nutricional}</strong><br>${probs}`);
+    });
+
+    // Chatbot logic
+    const chatBox = document.getElementById("chat-box");
+    const chatMsgs = document.getElementById("chat-messages");
+    const chatInput = document.getElementById("chat-input");
+
+    document.getElementById("chat-toggle").onclick = () => {
+      chatBox.style.display = chatBox.style.display === "flex" ? "none" : "flex";
+    };
+    document.getElementById("chat-close").onclick = () => { chatBox.style.display = "none"; };
+
+    const sessionId = "s" + Math.random().toString(36).slice(2, 12);
+
+    function addMsg(clase, texto) {
+      const div = document.createElement("div");
+      div.className = clase;
+      div.textContent = texto;          // textContent evita inyectar HTML
+      chatMsgs.appendChild(div);
+      chatMsgs.scrollTop = chatMsgs.scrollHeight;
+    }
+
+    async function sendChat() {
+      const txt = chatInput.value.trim();
+      if (!txt) return;
+      addMsg("msg-user", txt);
+      chatInput.value = "";
+      try {
+        const r = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mensaje: txt, session_id: sessionId }),
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error("http");
+        addMsg("msg-bot", data.respuesta);
+        document.getElementById("chat-motor").textContent =
+          data.motor === "langchain" ? "· LangChain" : "· modo básico";
+      } catch (e) {
+        addMsg("msg-bot", "Error de conexión con el asistente.");
+      }
+    }
+
+    document.getElementById("chat-send").onclick = sendChat;
+    chatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
+
+    cargarMetadatos();
+  </script>
+</body>
+</html>
